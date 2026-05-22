@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2026觀光行銷證照：全功能隨機測驗與錯題特訓系統</title>
+    <style>
+        :root {
+            --primary-color: #2b5797;
+            --primary-light: #e8eef8;
+            --success-color: #2e7d32;
+            --success-light: #edf7ed;
+            --error-color: #c62828;
+            --error-light: #fde8e8;
+            --text-color: #333333;
+            --bg-color: #f4f6f9;
+            --card-bg: #ffffff;
+            --accent-color: #ff9800;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: "Microsoft JhengHei", sans-serif; background-color: var(--bg-color); color: var(--text-color); padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; width: 100%; }
+        
+        header { background-color: var(--card-bg); padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; border-top: 6px solid var(--primary-color); text-align: center; }
+        header h1 { color: var(--primary-color); font-size: 24px; margin-bottom: 10px; }
+        
+        /* 統計大盤 */
+        .dashboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background-color: var(--card-bg); padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; border-bottom: 4px solid #ccc; }
+        .stat-card.total { border-bottom-color: var(--primary-color); }
+        .stat-card.correct { border-bottom-color: var(--success-color); }
+        .stat-card.wrong { border-bottom-color: var(--error-color); }
+        .stat-card.rate { border-bottom-color: var(--accent-color); }
+        .stat-value { font-size: 22px; font-weight: bold; margin-top: 5px; }
+
+        /* 個人化抽題設定面板 */
+        .setup-panel { background-color: var(--card-bg); padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #e0e0e0; }
+        .setup-title { font-weight: bold; font-size: 16px; margin-bottom: 15px; color: var(--primary-color); display: flex; align-items: center; gap: 8px; }
+        .setup-row { display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 15px; }
+        .setup-group { flex: 1; min-width: 200px; }
+        .setup-group label { display: block; font-size: 14px; font-weight: bold; margin-bottom: 8px; color: #555; }
+        .setup-select { width: 100%; padding: 8px 12px; border: 1px solid #ccc; border-radius: 4px; background-color: #fff; font-size: 14px; }
+        
+        .action-bar { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #eee; padding-top: 15px; margin-top: 10px; }
+
+        .btn { padding: 10px 20px; border: 1px solid var(--primary-color); background-color: transparent; color: var(--primary-color); border-radius: 4px; cursor: pointer; font-weight: bold; transition: all 0.2s; font-size: 14px; }
+        .btn:hover { background-color: var(--primary-light); }
+        .btn.primary { background-color: var(--primary-color); color: white; }
+        .btn.primary:hover { background-color: #1e3d6b; }
+        .btn.accent { border-color: var(--accent-color); color: var(--accent-color); }
+        .btn.accent.active { background-color: var(--accent-color); color: white; }
+        .btn.danger { border-color: var(--error-color); color: var(--error-color); font-size: 12px; padding: 6px 12px; }
+        .btn.danger:hover { background-color: var(--error-light); }
+        
+        /* 題目卡片設計 */
+        .quiz-item { background-color: var(--card-bg); padding: 22px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 15px; border-left: 5px solid #ccc; transition: all 0.2s; }
+        .quiz-item.is-wrong-target { border-left-color: var(--error-color); background-color: #fffdfd; }
+        .q-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; border-bottom: 1px dashed #eee; padding-bottom: 8px; }
+        .q-meta { font-size: 13px; color: #666; display: flex; gap: 10px; }
+        .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 11px; font-weight: bold; color: white; }
+        .badge.easy { background-color: #4caf50; }
+        .badge.middle { background-color: #2196f3; }
+        .badge.hard { background-color: #9c27b0; }
+        .badge.wrong-book { background-color: var(--error-color); }
+        
+        .q-text { font-size: 16px; font-weight: bold; margin-bottom: 15px; line-height: 1.5; }
+        
+        /* 選項格式呈現 */
+        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .option-lbl { display: flex; align-items: center; padding: 12px; border: 1px solid #e0e0e0; border-radius: 6px; cursor: pointer; background-color: #fff; font-size: 14px; width: 100%; transition: all 0.1s; }
+        .option-lbl:hover { background-color: #f9f9f9; border-color: #bfa7a7; }
+        .option-lbl input { margin-right: 10px; transform: scale(1.1); }
+        
+        /* 答案與詳解區塊：做完才顯示 */
+        .answer-box { padding: 15px; border: 1px dashed #dddddd; border-radius: 6px; font-size: 14px; color: var(--success-color); background-color: var(--success-light); border-color: #a5d6a7; margin-top: 12px; display: none; line-height: 1.6; }
+        .ans-tag { font-weight: bold; font-size: 15px; margin-bottom: 4px; display: block; }
+        .exp-text { display: block; color: #555; }
+
+        @media(max-width: 600px) {
+            .options-grid { grid-template-columns: 1fr; }
+            .dashboard { grid-template-columns: repeat(2, 1fr); }
+            .setup-row { flex-direction: column; gap: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>TIMS 觀光行銷證照：隨機自訂特訓與錯題複習系統</h1>
+        <p style="margin-top: 5px; color: #666; font-size: 13px;">內建儲存記憶系統，做錯的題目會自動進入錯題本，方便您集中消滅弱點！</p>
+    </header>
+
+    <div class="dashboard">
+        <div class="stat-card total"><div>歷史總答題次數</div><div class="stat-value" id="stat-attempts">0</div></div>
+        <div class="stat-card correct"><div>歷史總答對數</div><div class="stat-value" id="stat-correct">0</div></div>
+        <div class="stat-card wrong"><div>目前錯題本總數</div><div class="stat-value" id="stat-wrong">0</div></div>
+        <div class="stat-card rate"><div>歷史平均正確率</div><div class="stat-value" id="stat-rate">0%</div></div>
+    </div>
+
+    <div class="setup-panel">
+        <div class="setup-title">⚙️ 自訂您的專屬模擬測驗</div>
+        <div class="setup-row" id="config-fields">
+            <div class="setup-group">
+                <label for="select-difficulty">1. 選擇題目難度</label>
+                <select id="select-difficulty" class="setup-select">
+                    <option value="all">綜合隨機（全範圍混合）</option>
+                    <option value="easy">簡單層次（基本觀念定義）</option>
+                    <option value="middle">中等層次（實務情境應用）</option>
+                    <option value="hard">困難層次（高混淆綜合判斷）</option>
+                </select>
+            </div>
+            <div class="setup-group">
+                <label for="select-count">2. 調整本次出題數量</label>
+                <select id="select-count" class="setup-select">
+                    <option value="5">5 題精速特訓</option>
+                    <option value="10" selected>10 題標準測驗</option>
+                    <option value="20">20 題深度複習</option>
+                    <option value="999">全新範圍全部挑戰</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <div>
+                <button class="btn primary" onclick="startNewQuiz('normal')">🔀 開始隨機抽題測驗</button>
+                <button class="btn accent" id="btn-wrong-mode" onclick="startNewQuiz('wrongBook')">📕 進入錯題本複習模式</button>
+            </div>
+            <button class="btn danger" onclick="resetAllStorage()">重設所有歷史紀錄</button>
+        </div>
+    </div>
+
+    <div id="quiz-list-container"></div>
+</div>
+
+<script>
+    // 經難度嚴格分級（Easy, Middle, Hard）後的完整核心數據庫
+    const rawMasterBank = [
+        { id: 1, diff: "easy", cat: "觀光行銷導論", q: "某航空公司保有全球最佳之飛航安全紀錄，旅客訂購前述航空公司機位之意願明顯高於其他業者。對於此一航空公司而言，此安全紀錄在 SWOT 分析中屬於何者？", ans: "A", opts: ["優勢 (Strength)", "劣勢 (Weakness)", "機會 (Opportunity)", "威脅 (Threat)"], exp: "優勢(strength)係指協助企業達成目標之內部優良能力與資產，安全紀錄為內部控管累積之成果。" },
+        { id: 2, cat: "觀光行銷導論", diff: "easy", q: "行銷概念 (marketing concept) 主張若欲順利達到組織預期目標，必須特別關注並投入以下哪一項核心工作？", ans: "C", opts: ["研發擁有良好品質、卓越績效與創新特質之產品", "竭盡所能地透過業務人力進行強力銷售與促銷", "精準判斷並引導目標市場之需求與需要", "全面維護或改善消費者與社會大眾之整體長遠福祉"], exp: "行銷概念之核心即為「顧客導向」，強調判斷並滿足目標市場之需求與需要，比競爭者更有效率地傳遞滿意。" },
+        { id: 3, cat: "觀光行銷導論", diff: "easy", q: "特定旅遊地區近期受到恐怖攻擊活動之強烈威脅，嚴重影響旅客前往該地旅遊之意願。對於該地接待觀光業者而言，此事件在 SWOT 分析中屬於何者？", ans: "D", opts: ["優勢", "劣勢", "機會", "威脅"], exp: "威脅(threat)係指外在環境所創造、可能挑戰或損害企業績效之既有或潛在外部環境因素。" },
+        { id: 4, cat: "觀光行銷導論", diff: "easy", q: "商業行銷概念與下列何者，係為社會行銷概念 (social marketing concept) 特別異於其他行銷取向之核心關鍵？", ans: "D", opts: ["強調提供高規格之優質產品", "強調加碼銷售與大舉促銷之功能", "強調完全滿足既有市場之當下需求", "強調消費者與社會大眾之長遠整體利益與福祉"], exp: "社會行銷概念最大特色，即是主張必須兼顧消費者需求、企業利益與社會大眾之長遠整體福祉。" },
+        { id: 5, cat: "觀光行銷導論", diff: "middle", q: "某家旅館轉型成為產後護理之家，專門提供產婦精緻高級的月子中心照護與餐飲調養服務。此為麥可波特 (Michael E. Porter) 提出之何種競爭策略？", ans: "C", opts: ["成本領導策略", "差異化策略", "聚焦 / 集中化策略", "客製化策略"], exp: "聚焦(focus)策略係指企業將資源完全著重於一個或少數特定窄小之市場區隔進行深度經營，而非追逐較大之大眾市場。" },
+        { id: 6, cat: "觀光行銷導論", diff: "easy", q: "某家餐飲業者係以美味肋排見長之連鎖餐廳，管理階層強調選擇適切牛齡之牛肉，並且運用適宜溫度慢火烹調肉品，藉以確保肋排汁多味美。請問前述業者係屬何種行銷策略之概念？", ans: "A", opts: ["產品概念", "銷售概念", "行銷概念", "社會行銷概念"], exp: "產品概念主張消費者會喜愛高品質、高性能與具創新特色的產品，因此策略著眼於持續的產品改進與技術投入。" },
+        { id: 7, cat: "觀光行銷導論", diff: "hard", q: "下列哪一項行銷實務之敘述，非為人口統計區隔 (demographic segmentation) 之範疇概念？", ans: "B", opts: ["不同宗教信仰民眾朝聖地點選擇具有顯著差異", "經常從事旅遊與不常從事旅遊之民眾在於參與自助旅行之意願具有差異", "男性與女性在於前往香港購物旅遊之意願具有結構性差異", "位處不同家庭生命週期階段之家庭選擇旅遊目的地之考量因素具有差異"], exp: "經常/不常從事旅遊屬於依據產品使用率與客戶習慣進行的「行為區隔」變項，非人口統計變項。" },
+        { id: 8, cat: "觀光行銷導論", diff: "easy", q: "某家旅行業者聘僱大量業務推銷人力，並且長期藉由報章雜誌宣傳努力推銷套裝旅遊產品。請問前述業者主要係屬何種行銷策略概念？", ans: "B", opts: ["產品概念", "銷售概念", "行銷概念", "社會行銷概念"], exp: "銷售概念(selling concept)主張消費者通常具有購買惰性，組織必須竭盡所能地進行大量推銷與促銷，方能達成營收。" },
+        { id: 9, cat: "觀光行銷導論", diff: "easy", q: "某家國際連鎖速食業者依據不同國家地區消費者飲食偏好之差異，客製化開發不同商品品項（如亞洲區推出米漢堡）。此為何種市場區隔之考量？", ans: "A", opts: ["地理區隔", "人口統計區隔", "心理區隔", "行為區隔"], exp: "地理區隔(geographic segmentation)係指將市場依地理疆域單位（如國家、區域、省市、社區等）進行細分劃分。" },
+        { id: 10, cat: "觀光行銷導論", diff: "middle", q: "西南航空敏銳瞭解顧客需求，積極提供較為低廉之機票價格，並且採行更具效率之無紙化服務傳遞流程，以期提高顧客滿意。請問前述業者係屬何種行銷思維概念？", ans: "C", opts: ["產品概念", "銷售概念", "行銷概念", "社會行銷概念"], exp: "行銷概念強調一切以顧客滿意為終點，透徹了解目標市場需求並相較競爭者更有效率地遞送價值。" },
+        { id: 11, cat: "觀光行銷導論", diff: "middle", q: "關島、夏威夷與帛琉的接待餐旅業者瞄準蜜月新婚市場，推出眾多遊程服務方案。此主要為何種市場區隔變項之考量？", ans: "D", opts: ["地理區隔", "人口統計區隔", "心理區隔", "行為區隔"], exp: "行為區隔(behavioral segmentation)係以購買者之知識、態度、對產品的使用或特定反應（如蜜月特定購買時機）區隔市場。" },
+        { id: 12, cat: "觀光行銷導論", diff: "middle", q: "某家旅館全面實施客房禁菸、大量僱用在地勞動人力、適當進行廢棄物與汙水低碳處理，並且依循綠色節能概念進行能源與空間規劃。請問前述業者係屬何種行銷策略概念？", ans: "D", opts: ["產品概念", "銷售概念", "行銷概念", "社會行銷概念"], exp: "社會行銷概念主張組織職責在於界定目標需求，並以維護消費者與社會整體長遠利益福祉之方式傳遞價值。" },
+        { id: 13, cat: "觀光行銷導論", diff: "middle", q: "在市場區隔有效性指標中，「係指區隔市場之規模或獲利性是否足夠龐大，以支撐企業投入專屬市場經營活動之程度。」前述指標為何？", ans: "C", opts: ["可衡量性", "可接近性", "足量性", "可實踐性"], exp: "足量性（Substantiality）係指細分區隔市場之基本盤規模與獲利能力是否足夠大，大到值得為其客製化一套行銷組合。" },
+        { id: 14, cat: "觀光行銷導論", diff: "easy", q: "航空公司提供「飛行常客計畫（哩程累積換免票與升等）」，藉以深度維繫顧客關係。此為透過何種價值連結建立顧客關係之途徑？", ans: "A", opts: ["財務性利益", "社會性利益", "結構性利益", "比較利益"], exp: "財務性(financial)利益主要係與直接的財務金錢誘因有關，常客計畫可直接提供具財務對價價值的酬償。" },
+        { id: 15, cat: "觀光行銷導論", diff: "middle", q: "下列針對目標市場涵蓋策略中，關於「無差異化行銷 (undifferentiated marketing)」之實務敘述何者為非？", ans: "A", opts: ["優先鎖定一個或者少數特定小型利基市場進行飽和經營", "著眼各個區隔市場之間在於消費者需求方面之共同性", "僅以一種通用的市場供應產品組合進入整個大眾市場", "行銷規劃之時並不考慮不同顧客間需求的細微差異"], exp: "無差異化行銷著眼需求共同性；鎖定單一或少數小型次市場是「集中行銷 / 利基行銷」的核心特色。" },
+        { id: 53, cat: "觀光行銷導論", diff: "hard", q: "國內旅館與餐飲業者看好除夕夜年菜市場潛力，紛紛大舉投入年菜線上電商訂購與低溫配送系統之經營。前述代表何種市場成長策略？", ans: "A", opts: ["集中型多角化策略", "水平型多角化策略", "複合型多角化策略", "市場滲透策略"], exp: "集中型多角化（Concentric diversification）係指公司開發與既有科技、行銷營運高度關聯（皆為餐飲專長），但開闢全新線上系統與新客群之產品。" },
+        { id: 56, cat: "觀光行銷導論", diff: "middle", q: "國內某家連鎖旅行社大舉建立自有之大型品牌遊覽巴士交通公司，此舉係屬何種現代企業市場成長整合策略？", ans: "A", opts: ["向後整合", "向前整合", "水平整合", "斜面整合"], exp: "向後整合(backward integration)指企業與其生產或服務傳遞價值鏈上游（旅行社的上一關：交通與巴士供應商）之中間機構進行併購整合。" },
+        { id: 168, cat: "定價策略", diff: "middle", q: "在進行旅行社國民旅遊套裝遊程產品之精準財務估價時，下列哪一項開銷費用，不屬於旅行社的「變動成本」？", ans: "D", opts: ["代訂景點飯店房間費用", "景點入門票券費用", "支援領團人員之人頭日薪津貼", "捷運站實體大型看板之行銷廣告費用"], exp: "飯店、門票、領隊津貼皆隨實際出團旅客人數多寡而線性變動（屬於變動成本）；廣告費於出團前即固定投入，不隨人數起落，屬固定成本。" },
+        { id: 173, cat: "通路策略", diff: "hard", q: "下列針對行銷通路垂直整合系統中，關於「企業式垂直行銷系統 (Corporate VMS)」之特徵敘述何者為真？", ans: "A", opts: ["生產與配銷通路之連續階段均收歸於單一公司所有權產權之下", "協調生產與配銷主要透過某一方超大之市場規模與通路權利話語權", "不同渠道階層之生產與配銷由各別產權完全獨立的公司簽約組成", "同一配銷通路階層之兩個或多個獨立成員跨界結合之策略聯盟"], exp: "企業式垂直行銷系統（Corporate VMS）的核心靈魂，即是將整個渠道生產與配銷的上下游連續鏈條，全部收歸於單一母公司的單一產權所有權之下統馭。" }
+    ];
+
+    // 從 localStorage 載入使用者永續紀錄與錯題清單
+    let globalState = JSON.parse(localStorage.getItem('tims_2026_advanced_quiz_state')) || {
+        totalAttempts: 0,
+        correctCount: 0,
+        wrongBookIds: [] // 錯題本：儲存答錯題目之 id
+    };
+
+    let currentQuizPool = []; // 當前被抽出的考題陣列
+    let activeMode = 'normal'; // normal: 常規模擬考模式, wrongBook: 錯題本複習模式
+
+    function saveGlobalState() {
+        localStorage.setItem('tims_2026_advanced_quiz_state', JSON.stringify(globalState));
+    }
+
+    function renderDashboardStats() {
+        document.getElementById('stat-attempts').innerText = globalState.totalAttempts;
+        document.getElementById('stat-correct').innerText = globalState.correctCount;
+        document.getElementById('stat-wrong').innerText = globalState.wrongBookIds.length;
+        
+        let avgRate = 0;
+        if (globalState.totalAttempts > 0) {
+            avgRate = Math.round((globalState.correctCount / globalState.totalAttempts) * 100);
+        }
+        document.getElementById('stat-rate').innerText = avgRate + "%";
+    }
+
+    // 核心洗牌演算法：用於將陣列打亂進行隨機抽題
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // 初始化/隨機生成全新測驗
+    function startNewQuiz(mode) {
+        activeMode = mode;
+        const container = document.getElementById('quiz-list-container');
+        container.innerHTML = '';
+
+        // 切換控制面板按鈕視覺狀態
+        document.getElementById('btn-wrong-mode').classList.toggle('active', mode === 'wrongBook');
+        const configFields = document.getElementById('config-fields');
+
+        let filteredPool = [];
+
+        if (mode === 'wrongBook') {
+            // 【錯題本複習模式】：只從做錯的題目中撈取
+            filteredPool = rawMasterBank.filter(q => globalState.wrongBookIds.includes(q.id));
+            configFields.style.opacity = "0.5"; // 錯題本模式下停用自訂難度題數欄位提示
+            
+            if (filteredPool.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding:40px; background:white; border-radius:8px; color:var(--success-color); font-weight:bold; border:1px dashed #a5d6a7;">🎉 您的錯題本目前空空如也！代表過往測試中所有弱點觀念已被您完全消滅囉，請切換回常規隨機抽題測驗！</div>`;
+                return;
+            }
+            // 錯題本預設全部取出並隨機洗牌
+            currentQuizPool = shuffleArray([...filteredPool]);
+        } else {
+            // 【常規自訂模擬考模式】
+            configFields.style.opacity = "1";
+            const diffSelected = document.getElementById('select-difficulty').value;
+            const countSelected = parseInt(document.getElementById('select-count').value);
+
+            // 1. 先篩選難度
+            if (diffSelected === 'all') {
+                filteredPool = [...rawMasterBank];
+            } else {
+                filteredPool = rawMasterBank.filter(q => q.diff === diffSelected);
+            }
+
+            // 2. 隨機洗牌打亂
+            let shuffled = shuffleArray([...filteredPool]);
+
+            // 3. 依據自訂數量截取
+            currentQuizPool = shuffled.slice(0, Math.min(countSelected, shuffled.length));
+        }
+
+        // 開始渲染題目
+        renderQuizCards();
+    }
+
+    // 將抽出的題目池繪製成 HTML 卡片
+    function renderQuizCards() {
+        const container = document.getElementById('quiz-list-container');
+        container.innerHTML = '';
+
+        currentQuizPool.forEach((qItem, index) => {
+            const isTargetInWrongBook = globalState.wrongBookIds.includes(qItem.id);
+            
+            const cardDiv = document.createElement('div');
+            cardDiv.className = `quiz-item ${isTargetInWrongBook ? 'is-wrong-target' : ''}`;
+            cardDiv.id = `quiz-card-${qItem.id}`;
+
+            // 難度文字對照表
+            const diffTxtMap = { easy: "簡單層次", middle: "中等實務", hard: "困難進階" };
+
+            // 建立卡片頂部標籤列
+            let badgeHTML = `<span class="badge ${qItem.diff}">${diffTxtMap[qItem.diff]}</span>`;
+            if (isTargetInWrongBook) {
+                badgeHTML += ` <span class="badge wrong-book">歷史錯題弱點</span>`;
+            }
+
+            // 建立四個單選選項
+            let optionsHTML = '';
+            const labels = ['A', 'B', 'C', 'D'];
+            qItem.opts.forEach((optText, optIdx) => {
+                optionsHTML += `
+                    <label class="option-lbl">
+                        <input type="radio" name="radio-group-${qItem.id}" value="${optIdx}" onclick="processUserSubmit(${qItem.id}, ${optIdx})">
+                        (${labels[optIdx]}) ${optText}
+                    </label>
+                `;
+            });
+
+            cardDiv.innerHTML = `
+                <div class="q-header">
+                    <div class="q-meta">
+                        <strong>第 ${index + 1} 題</strong>
+                        <span>章節：${qItem.cat}</span>
+                    </div>
+                    <div>${badgeHTML}</div>
+                </div>
+                <div class="q-text">${qItem.q}</div>
+                <div class="options-grid">${optionsHTML}</div>
+                <div class="answer-box">
+                    <span class="ans-tag" id="ans-status-title-${qItem.id}"></span>
+                    <span class="exp-text"><b>詳解：</b>${qItem.exp}</span>
+                </div>
+            `;
+            container.appendChild(cardDiv);
+        });
+    }
+
+    // 關鍵修改：做題點選選項後，才著色並動態展開顯示答案詳解
+    function processUserSubmit(questionId, selectedIdx) {
+        const qItem = rawMasterBank.find(q => q.id === questionId);
+        const labels = ['A', 'B', 'C', 'D'];
+        const isUserCorrect = labels[selectedIdx] === qItem.ans;
+
+        // 更新歷史全局累計大盤數據
+        globalState.totalAttempts += 1;
+        
+        const cardElement = document.getElementById(`quiz-card-${questionId}`);
+        const statusTitle = document.getElementById(`ans-status-title-${questionId}`);
+        const answerBox = cardElement.querySelector('.answer-box');
+
+        // 鎖定本題所有單選按鈕防止重複點選
+        cardElement.querySelectorAll(`input[name="radio-group-${questionId}"]`).forEach(input => {
+            input.disabled = true;
+        });
+
+        // 選項框即時變色回饋
+        cardElement.querySelectorAll('.option-lbl').forEach((lbl, idx) => {
+            if (labels[idx] === qItem.ans) {
+                lbl.style.backgroundColor = "var(--success-light)";
+                lbl.style.borderColor = "var(--success-color)";
+                lbl.style.fontWeight = "bold";
+            } else if (idx === selectedIdx && !isUserCorrect) {
+                lbl.style.backgroundColor = "var(--error-light)";
+                lbl.style.borderColor = "var(--error-color)";
+            }
+        });
+
+        // 處理對錯與錯題本進出邏輯
+        if (isUserCorrect) {
+            globalState.correctCount += 1;
+            statusTitle.innerHTML = `🟢 標案正確！正確答案為：【${qItem.ans}】`;
+            
+            // 如果原本在錯題本中，且在「錯題複習模式」下被消滅答對，將其移出弱點本
+            const bookIdx = globalState.wrongBookIds.indexOf(questionId);
+            if (bookIdx !== -1) {
+                globalState.wrongBookIds.splice(bookIdx, 1);
+            }
+            answerBox.style.backgroundColor = "var(--success-light)";
+            answerBox.style.borderColor = "#a5d6a7";
+            answerBox.style.color = "var(--success-color)";
+        } else {
+            // 答錯了，將其永久加入錯題本紀錄中
+            if (!globalState.wrongBookIds.includes(questionId)) {
+                globalState.wrongBookIds.push(questionId);
+            }
+            statusTitle.innerHTML = `❌ 作答錯誤！您的選擇為 (${labels[selectedIdx]})，正確答案應為：【${qItem.ans}】`;
+            answerBox.style.backgroundColor = "var(--error-light)";
+            answerBox.style.borderColor = "#ef9a9a";
+            answerBox.style.color = "var(--error-color)";
+        }
+
+        // 即時拉開展示詳解盒
+        answerBox.style.display = "block";
+
+        // 儲存狀態並刷新數據看板
+        saveGlobalState();
+        renderDashboardStats();
+    }
+
+    // 重設與清空所有本機暫存歷史
+    function resetAllStorage() {
+        if (confirm("警告：這將會永久清空您累積的所有做題次數、正確率，並將錯題本弱點全數銷毀，確定要初始化重置嗎？")) {
+            localStorage.removeItem('tims_2026_advanced_quiz_state');
+            globalState = { totalAttempts: 0, correctCount: 0, wrongBookIds: [] };
+            startNewQuiz('normal');
+        }
+    }
+
+    // 網頁首次載入初始化
+    window.onload = function() {
+        renderDashboardStats();
+        startNewQuiz('normal'); // 預設載入全範圍隨機 10 題
+    };
+</script>
+
+</body>
+</html>
